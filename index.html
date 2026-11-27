@@ -206,16 +206,22 @@ const dracoLoader=new THREE.DRACOLoader();
 dracoLoader.setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/libs/draco/gltf/');
 gltfLoader.setDRACOLoader(dracoLoader);
 const realGuestReady=Promise.all(Object.entries(guestAssetFiles).flatMap(([gender,files])=>files.map(url=>new Promise((resolve,reject)=>{
-  gltfLoader.load(url,data=>{data.scene.traverse(n=>{if(n.isMesh){n.castShadow=true;n.receiveShadow=true}});guestAssets[gender].push(data);resolve()},undefined,reject)
+  gltfLoader.load(url,data=>{data.scene.traverse(n=>{if(n.isMesh){n.castShadow=true;n.receiveShadow=true}});data.weddingFile=url.split('/').pop();guestAssets[gender].push(data);resolve()},undefined,reject)
 })))).catch(error=>{console.error('Gerçek davetli modelleri yüklenemedi:',error);toast('Karakter modelleri yüklenemedi; yerel sunucuyla açmalısın.')});
 const guestSkinColors=[0xf3c6a3,0xe0aa83,0xc8875e,0x9c5f3d,0x6d3d2c],guestHairColors=[0x17120f,0x302019,0x5c3927,0x8a603c,0xc49a61,0x3b2922],guestClothingColors=[0x1f2a44,0x253f5a,0x5e2738,0x6a315f,0x204b45,0x7d5635,0x31343d,0x984c5c,0x42553c];
-function tintGuestModel(model){
+function tintGuestModel(model,role){
   const skin=new THREE.Color(rnd(guestSkinColors)),hair=new THREE.Color(rnd(guestHairColors)),cloth=new THREE.Color(rnd(guestClothingColors)),accent=new THREE.Color(rnd(guestClothingColors));
-  model.traverse(n=>{if(!n.isMesh)return;const source=Array.isArray(n.material)?n.material:[n.material],materials=source.map(mat=>{
+  model.traverse(n=>{if(!n.isMesh)return;
+    // Bind-pose bounds do not follow animated skinned meshes.
+    if(n.isSkinnedMesh)n.frustumCulled=false;
+    const source=Array.isArray(n.material)?n.material:[n.material],materials=source.map(mat=>{
     const m=mat.clone(),name=(m.name||'').toLocaleLowerCase('tr-TR');
     if(name.includes('skin'))m.color.copy(skin);else if(name.includes('hair')||name.includes('brown')||name.includes('eyebrow'))m.color.copy(hair);
     else if(name.includes('eye')||name.includes('white')||name.includes('black')){}else if(name.includes('gold'))m.color.set(0xd8b55b);
     else if(name.includes('tie')||name.includes('red')||name.includes('lime'))m.color.copy(accent);else if(name.includes('suit')||name.includes('cloth')||name.includes('dress')||name.includes('grey')||name.includes('blue'))m.color.copy(cloth);
+    if(role==='bride'&&/lime|dress|white/.test(name))m.color.set(0xfff4e6);
+    if(role==='groom'&&/suit|tie/.test(name))m.color.set(0x161b26);
+    m.side=THREE.DoubleSide;
     m.roughness=Math.max(.48,m.roughness||0);return m
   });n.material=Array.isArray(n.material)?materials:materials[0]})
 }
@@ -233,6 +239,28 @@ const groom=person({groom:1,hairStyle:2,scale:1.18,skin:0xe8bb98,hair:0x1c1410,e
 const imam=person({scale:1.03,skin:0xe0b090,hair:0x777777,eye:0x3b2b25,top:0x4d4d5c,bottom:0x33333d,tie:0xdddddd});
 bride.position.set(-.7,.2,-8.6);groom.position.set(.7,.2,-8.6);imam.position.set(0,.2,-9.4);
 scene.add(bride,groom,imam);
+async function upgradeCouple(character,gender,file,role){
+  await realGuestReady;
+  const asset=guestAssets[gender].find(data=>data.weddingFile===file);
+  if(!asset)return;
+  const model=THREE.SkeletonUtils.clone(asset.scene);
+  tintGuestModel(model,role);
+  const mixer=new THREE.AnimationMixer(model);
+  const idle=asset.animations.find(clip=>/\|Idle_Neutral$/i.test(clip.name))
+    ||asset.animations.find(clip=>/\|Idle$/i.test(clip.name));
+  if(idle)mixer.clipAction(idle).play();
+  const wrist=model.getObjectByName('WristR')||model.getObjectByName('Wrist.R');
+  const oldArm=character.userData.arms[1];
+  for(const ornament of [...oldArm.children].filter(child=>character.userData.orn.includes(child))){
+    if(wrist){ornament.position.set(0,0,0);wrist.add(ornament)}
+  }
+  const ornaments=character.userData.orn;
+  for(const child of character.children)if(!ornaments.includes(child))child.visible=false;
+  character.add(model);
+  Object.assign(character.userData,{coupleMixer:mixer,wrist});
+}
+upgradeCouple(bride,'female','female_dress.glb','bride').catch(console.error);
+upgradeCouple(groom,'male','male_business.glb','groom').catch(console.error);
 
 /* ---- Davetliler ---- */
 const guests=[];let repl=0;
@@ -277,7 +305,7 @@ function gift(from,jewelry='Takı',coins=0,pieces=1,isGold=true,userId='',action
     const geo=isGold?(bracelet?new THREE.TorusGeometry(.09,.018,8,24):new THREE.CylinderGeometry(quarter ? .145 : .095,quarter ? .145 : .095,.025,24)):new THREE.SphereGeometry(.1,14,10);
     const mat=isGold?new THREE.MeshStandardMaterial({color:0xffd700,metalness:.9,roughness:.2}):new THREE.MeshStandardMaterial({color:0xff6f9c,roughness:.45});
     const m=new THREE.Mesh(geo,mat);
-    if(bracelet){m.rotation.x=Math.PI/2;m.position.set(0,-.25-j*.075,0);t.userData.arms[1].add(m)}
+    if(bracelet){m.rotation.x=Math.PI/2;if(t.userData.wrist){m.position.y=j*.025;t.userData.wrist.add(m)}else{m.position.set(0,-.25-j*.075,0);t.userData.arms[1].add(m)}}
     else{m.rotation.x=Math.PI/2;m.position.set((j-(count-1)/2)*.17,1.46-(gi%3)*.055,.31);t.add(m)}
     t.userData.orn.push(m);
   }
@@ -396,7 +424,7 @@ function update(g,t,dt){
 function loop(){requestAnimationFrame(loop);const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime;
   guests.forEach(g=>update(g,t,dt));
   const clap=t<clapUntil,dancing=t<coupleDanceUntil;
-  [bride,groom,imam].forEach((p,i)=>{p.rotation.z=Math.sin(t*1.2+i)*.015;
+  [bride,groom,imam].forEach((p,i)=>{p.userData.coupleMixer?.update(dt);p.rotation.z=Math.sin(t*1.2+i)*.015;
     if((p===bride||p===groom)&&dancing){p.rotation.y=Math.sin(t*3.8+i)*.45;p.position.y=.2+Math.abs(Math.sin(t*5+i))*.12;p.userData.arms.forEach(a=>{a.rotation.x=-1.1;a.rotation.z=-a.s*(.35+.2*Math.sin(t*6))})}
     else{p.rotation.y=0;if(p===bride||p===groom)p.position.y=.2;if(p===bride||p===groom)p.userData.arms.forEach(a=>{a.rotation.x=-.95;a.rotation.z=0});else p.userData.arms.forEach(a=>{a.rotation.x=0;a.rotation.z=-a.s*.08})}});
   for(let i=0;i<N;i++){if(cp[i*3+1]>-40){cv[i*3+1]-=6*dt;for(let k=0;k<3;k++)cp[i*3+k]+=cv[i*3+k]*dt;if(cp[i*3+1]<0)cp[i*3+1]=-50}}
