@@ -66,11 +66,12 @@ for(let x=-3.3;x<=3.3;x+=1.1)scene.add(mesh(new THREE.BoxGeometry(.018,.01,24.7)
 for(let z=-10;z<=14;z+=1.25)scene.add(mesh(new THREE.BoxGeometry(6.95,.01,.018),M(0xc9b18e,{metalness:.35}),0,.062,z));
 scene.add(mesh(new THREE.BoxGeometry(10.2,.2,3.2),M(0xf5ecd9),0,.1,-8.8));
 const coupleTable=mesh(new THREE.CylinderGeometry(2.15,2.15,.72,48,1,false,0,Math.PI),M(0xfffaf0,{roughness:.45}),0,.55,-7.75);coupleTable.rotation.y=Math.PI/2;scene.add(coupleTable);
-for(let i=0;i<13;i++){const x=-2.2+i*.36;scene.add(mesh(new THREE.SphereGeometry(.13+(i%3)*.025,10,8),M(i%2?0xfff5dd:0xffffff),x,1.03,-7.18));if(i%2===0)scene.add(mesh(new THREE.SphereGeometry(.09,9,7),M(0x4c7a50),x+.1,.94,-7.2))}
-for(const x of[-2.4,2.4])scene.add(mesh(new THREE.CylinderGeometry(.12,.12,3.2,10),M(0xffffff),x,1.6,-9.8));
-const arc=mesh(new THREE.TorusGeometry(2.4,.12,8,40,Math.PI),M(0xffffff),0,3.2,-9.8);scene.add(arc);
-for(let i=0;i<=22;i++){const a=i/22*Math.PI;scene.add(mesh(new THREE.SphereGeometry(.17+Math.random()*.06,8,8),M(rnd([0xff8fb8,0xffd1e0,0xffffff,0xff6f9c])),Math.cos(a)*2.4,3.2+Math.sin(a)*2.4,-9.8+(Math.random()-.5)*.2))}
-for(const x of[-2.4,2.4])for(let j=0;j<5;j++)scene.add(mesh(new THREE.SphereGeometry(.2,8,8),M(rnd([0xff8fb8,0xffffff])),x,.4+j*.65,-9.8));
+const balloonWallZ=-11.15;
+for(let i=0;i<13;i++){const x=-2.2+i*.36;scene.add(mesh(new THREE.SphereGeometry(.13+(i%3)*.025,10,8),M(i%2?0xfff5dd:0xffffff),x,1.03,balloonWallZ));if(i%2===0)scene.add(mesh(new THREE.SphereGeometry(.09,9,7),M(0x4c7a50),x+.1,.94,balloonWallZ+.02))}
+for(const x of[-2.4,2.4])scene.add(mesh(new THREE.CylinderGeometry(.12,.12,3.2,10),M(0xffffff),x,1.6,balloonWallZ));
+const arc=mesh(new THREE.TorusGeometry(2.4,.12,8,40,Math.PI),M(0xffffff),0,3.2,balloonWallZ);scene.add(arc);
+for(let i=0;i<=22;i++){const a=i/22*Math.PI;scene.add(mesh(new THREE.SphereGeometry(.17+Math.random()*.06,8,8),M(rnd([0xff8fb8,0xffd1e0,0xffffff,0xff6f9c])),Math.cos(a)*2.4,3.2+Math.sin(a)*2.4,balloonWallZ+(Math.random()-.5)*.2))}
+for(const x of[-2.4,2.4])for(let j=0;j<5;j++)scene.add(mesh(new THREE.SphereGeometry(.2,8,8),M(rnd([0xff8fb8,0xffffff])),x,.4+j*.65,balloonWallZ));
 
 /* ---- Salon süsleri ---- */
 const gold=M(0xd6ad45,{metalness:.7,roughness:.28}),ivory=M(0xfff7e6),rose=M(0xd96882),green=M(0x315f3b);
@@ -236,7 +237,7 @@ const tops=[0x8f2639,0x245c83,0x6d3f78,0xb47b24,0x17766e,0xa83d69,0x424f83,0x2d6
 const bottoms=[0x27364a,0x402b52,0x3d4c3a,0x592f3f,0x263238,0x7b4b28];
 const bride=person({female:1,bride:1,dress:1,hairStyle:2,scale:1.18,skin:0xf1c9a5,hair:0x3b2314,eye:0x4d321f,top:0xffffff,bottom:0xffffff});
 const groom=person({groom:1,hairStyle:2,scale:1.18,skin:0xe8bb98,hair:0x1c1410,eye:0x2f241f,top:0x111827,bottom:0x111827,tie:0xb3122f});
-bride.position.set(-.7,.2,-8.6);groom.position.set(.7,.2,-8.6);
+bride.position.set(-.42,.2,-8.6);groom.position.set(.42,.2,-8.6);
 scene.add(bride,groom);
 async function upgradeCouple(character,gender,file,role){
   await realGuestReady;
