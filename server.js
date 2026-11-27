@@ -16,9 +16,16 @@ const braceletCoins = Math.max(fullCoins, Number(config.bilezikJeton) || 500);
 const wreathCoins = Math.max(braceletCoins, Number(config.celenkJeton) || 1000);
 
 const port = Math.max(1, Number(process.env.PORT) || 8080);
+const mime = { '.html':'text/html; charset=utf-8', '.js':'text/javascript; charset=utf-8', '.json':'application/json; charset=utf-8', '.glb':'model/gltf-binary', '.gltf':'model/gltf+json', '.bin':'application/octet-stream', '.png':'image/png', '.jpg':'image/jpeg', '.jpeg':'image/jpeg' };
 const srv = http.createServer((req, res) => {
-  res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
-  res.end(fs.readFileSync(path.join(__dirname, 'index.html')));
+  const pathname = decodeURIComponent(String(req.url || '/').split('?')[0]);
+  const requested = pathname === '/' ? 'index.html' : pathname.replace(/^\/+/, '');
+  const file = path.resolve(__dirname, requested);
+  if (!file.startsWith(path.resolve(__dirname) + path.sep) || !fs.existsSync(file) || !fs.statSync(file).isFile()) {
+    res.writeHead(404, { 'Content-Type':'text/plain; charset=utf-8' }); res.end('Dosya bulunamadı'); return;
+  }
+  res.writeHead(200, { 'Content-Type': mime[path.extname(file).toLowerCase()] || 'application/octet-stream', 'Cache-Control':'no-cache' });
+  fs.createReadStream(file).pipe(res);
 });
 const wss = new WebSocketServer({ server: srv });
 const send = data => wss.clients.forEach(client => client.readyState === 1 && client.send(JSON.stringify(data)));

@@ -1,4 +1,5 @@
 node_modules/
+.asset-cache/
 .clip-chrome-profile/
 TikTok-Klipleri/
 *.webm
