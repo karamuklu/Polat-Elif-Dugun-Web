@@ -236,9 +236,8 @@ const tops=[0x8f2639,0x245c83,0x6d3f78,0xb47b24,0x17766e,0xa83d69,0x424f83,0x2d6
 const bottoms=[0x27364a,0x402b52,0x3d4c3a,0x592f3f,0x263238,0x7b4b28];
 const bride=person({female:1,bride:1,dress:1,hairStyle:2,scale:1.18,skin:0xf1c9a5,hair:0x3b2314,eye:0x4d321f,top:0xffffff,bottom:0xffffff});
 const groom=person({groom:1,hairStyle:2,scale:1.18,skin:0xe8bb98,hair:0x1c1410,eye:0x2f241f,top:0x111827,bottom:0x111827,tie:0xb3122f});
-const imam=person({scale:1.03,skin:0xe0b090,hair:0x777777,eye:0x3b2b25,top:0x4d4d5c,bottom:0x33333d,tie:0xdddddd});
-bride.position.set(-.7,.2,-8.6);groom.position.set(.7,.2,-8.6);imam.position.set(0,.2,-9.4);
-scene.add(bride,groom,imam);
+bride.position.set(-.7,.2,-8.6);groom.position.set(.7,.2,-8.6);
+scene.add(bride,groom);
 async function upgradeCouple(character,gender,file,role){
   await realGuestReady;
   const asset=guestAssets[gender].find(data=>data.weddingFile===file);
@@ -424,7 +423,7 @@ function update(g,t,dt){
 function loop(){requestAnimationFrame(loop);const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime;
   guests.forEach(g=>update(g,t,dt));
   const clap=t<clapUntil,dancing=t<coupleDanceUntil;
-  [bride,groom,imam].forEach((p,i)=>{p.userData.coupleMixer?.update(dt);p.rotation.z=Math.sin(t*1.2+i)*.015;
+  [bride,groom].forEach((p,i)=>{p.userData.coupleMixer?.update(dt);p.rotation.z=Math.sin(t*1.2+i)*.015;
     if((p===bride||p===groom)&&dancing){p.rotation.y=Math.sin(t*3.8+i)*.45;p.position.y=.2+Math.abs(Math.sin(t*5+i))*.12;p.userData.arms.forEach(a=>{a.rotation.x=-1.1;a.rotation.z=-a.s*(.35+.2*Math.sin(t*6))})}
     else{p.rotation.y=0;if(p===bride||p===groom)p.position.y=.2;if(p===bride||p===groom)p.userData.arms.forEach(a=>{a.rotation.x=-.95;a.rotation.z=0});else p.userData.arms.forEach(a=>{a.rotation.x=0;a.rotation.z=-a.s*.08})}});
   for(let i=0;i<N;i++){if(cp[i*3+1]>-40){cv[i*3+1]-=6*dt;for(let k=0;k<3;k++)cp[i*3+k]+=cv[i*3+k]*dt;if(cp[i*3+1]<0)cp[i*3+1]=-50}}
