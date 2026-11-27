@@ -105,13 +105,15 @@ async function waitForDownload(fileName) {
         const chunks = [], recorder = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 7000000 });
         recorder.ondataavailable = event => { if (event.data.size) chunks.push(event.data); };
         recorder.onstop = () => { const blob = new Blob(chunks, { type: mime }); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = ${JSON.stringify(clip.file)}; a.click(); };
-        window.__clipRecorder = recorder; recorder.start(500); startClip(); return { width: ren.domElement.width, height: ren.domElement.height, mime };
+        window.__clipRecorder = recorder;
+        recorder.start(500);
+        window.__clipDone = startClip().finally(() => recorder.stop());
+        return { width: ren.domElement.width, height: ren.domElement.height, mime };
       })()`;
       const started = await client.send('Runtime.evaluate', { expression, returnByValue: true });
       const info = started.result.value;
       if (!info || info.width !== 1080 || info.height !== 1920) throw new Error(`Klip ölçüsü hatalı: ${JSON.stringify(info)}`);
-      await wait(28000);
-      await client.send('Runtime.evaluate', { expression: 'window.__clipRecorder.stop()' });
+      await client.send('Runtime.evaluate', { expression: 'window.__clipDone', awaitPromise: true });
       const saved = await waitForDownload(clip.file);
       console.log(`Hazır: ${saved}`);
       await wait(1200);
@@ -124,4 +126,3 @@ async function waitForDownload(fileName) {
     fs.rmSync(profile, { recursive: true, force: true });
   }
 })().catch(error => { console.error(error.stack || error.message); process.exitCode = 1; });
-

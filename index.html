@@ -306,7 +306,7 @@ function gift(from,jewelry='Takı',coins=0,pieces=1,isGold=true,userId='',action
   const count=Math.max(1,Math.min(Number(pieces)||1,4));
   for(let j=0;j<count;j++){
     const quarter=String(jewelry).includes('Çeyrek'),bracelet=String(jewelry).includes('Bilezik');
-    const geo=isGold?(bracelet?new THREE.TorusGeometry(.09,.018,8,24):new THREE.CylinderGeometry(quarter ? .145 : .095,quarter ? .145 : .095,.025,24)):new THREE.SphereGeometry(.1,14,10);
+    const geo=isGold?(bracelet?new THREE.TorusGeometry(.09,.018,8,24):new THREE.CylinderGeometry(quarter ? .105 : .067,quarter ? .105 : .067,.025,24)):new THREE.SphereGeometry(.1,14,10);
     const mat=isGold?new THREE.MeshStandardMaterial({color:0xffd700,metalness:.9,roughness:.2}):new THREE.MeshStandardMaterial({color:0xff6f9c,roughness:.45});
     const m=new THREE.Mesh(geo,mat);
     if(bracelet){m.rotation.x=Math.PI/2;if(t.userData.wrist){m.position.y=j*.025;t.userData.wrist.add(m)}else{m.position.set(0,-.25-j*.075,0);t.userData.arms[1].add(m)}}
@@ -324,27 +324,60 @@ document.getElementById('gift500').onclick=()=>gift('Test','1 Bilezik',500,1,tru
 document.getElementById('gift1000').onclick=()=>gift('Mustafa','İsimli Çelenk',1000,1,true,'','wreath',true,0,4);
 const clipCaption=document.getElementById('clipCaption'),clipButton=document.getElementById('clipMode');let clipRunning=false;
 function clipText(text,ms=2300){clipCaption.textContent=text;clipCaption.classList.add('show');clearTimeout(clipCaption.hideTimer);clipCaption.hideTimer=setTimeout(()=>clipCaption.classList.remove('show'),ms)}
-const clipSpots=[[-3,-4],[3,-4],[-3,-3],[3,-3],[-2.9,-2],[2.9,-2],[-2.7,-1],[2.7,-1],[-2.5,0],[2.5,0]];
-function addClipGuest(data,index=0){const g=addGuest(data[0],data[1],data[2]);if(!g)return;const p=clipSpots[index%clipSpots.length];g.userData.clipGuest=true;g.userData.seat={x:p[0],z:p[1],rot:Math.PI};g.position.set(p[0],0,p[1]);sitGuest(g);return g}
-function startClip(){if(clipRunning)return;if(portraitMode){portraitMode=false;document.body.classList.remove('clipMode');clipButton.textContent='🎬 Klip Modu';fit();return}clipRunning=true;portraitMode=true;document.body.classList.add('clipMode');fit();clipButton.textContent='⏳ Klip oynuyor';musicPanel.classList.remove('open');wallPanel.classList.remove('open');
-  const clipVariant=Number(new URLSearchParams(location.search).get('clip')||1),hooks={1:'Kurtlar Vadisi ekibi düğüne geliyor! 💍',2:'Memati takı için piste çıkıyor! ✨',3:'Güllü Erhan’dan dev çelenk! 💐'};
-  clipText(hooks[clipVariant]||hooks[1],2700);burst();
-  const clipGuests=[['Memati','male','clip-memati'],['Abdülhey','male','clip-abdulhey'],['Güllü Erhan','male','clip-gullu-erhan'],['İskender','male','clip-iskender'],['Süleyman Çakır','male','clip-cakir'],['Aslan Akbey','male','clip-aslan'],['Laz Ziya','male','clip-laz-ziya'],['Halo Dayı','male','clip-halo'],['Pala','male','clip-pala'],['Testere Necmi','male','clip-testere']];
-  clipGuests.forEach((g,i)=>setTimeout(()=>addClipGuest(g,i),500+i*180));
-  setTimeout(()=>clipText('Yorumuna adını yaz, salona gel! ✍️',3000),5000);
-  if(clipVariant===1){
-    setTimeout(()=>gift('Memati','1 Gram Altın',10,1,true,'clip-memati','photo',true,0,2),6500);
-    setTimeout(()=>gift('Abdülhey','1 Çeyrek Altın',50,1,true,'clip-abdulhey','photo',true,0,3),12500);
-    setTimeout(()=>gift('İskender','1 Bilezik',500,1,true,'clip-iskender','dance',true,0,6),18500);
-  }else if(clipVariant===2){
-    setTimeout(()=>{clipText('Memati’den bilezik! 🎁',2600);gift('Memati','1 Bilezik',500,1,true,'clip-memati','dance',true,0,7)},5000);
-    setTimeout(()=>gift('Abdülhey','1 Çeyrek Altın',50,1,true,'clip-abdulhey','photo',true,0,3),15500);
-  }else{
-    setTimeout(()=>{clipText('Güllü Erhan’dan dev çelenk! 💐',3000);gift('Güllü Erhan','İsimli Çelenk',1000,1,true,'clip-gullu-erhan','wreath',true,0,6)},5000);
-    setTimeout(()=>{burst();burst();clipText('Çelenk salondaki yerini aldı! ✨',3200)},15500);
+const clipPause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+async function waitForClipSeat(guest){
+  const deadline=performance.now()+45000;
+  while(guest.parent && guest.userData.mode!=='seated' && performance.now()<deadline)await clipPause(100);
+  return Boolean(guest.parent && guest.userData.mode==='seated');
+}
+async function startClip(){
+  if(clipRunning)return;
+  if(portraitMode){
+    portraitMode=false;
+    document.body.classList.remove('clipMode');
+    clipButton.textContent='🎬 Klip Modu';
+    fit();
+    return;
   }
-  setTimeout(()=>clipText('Canlı düğün için takip et! ❤️',4200),23500);
-  setTimeout(()=>{burst();clipRunning=false;clipButton.textContent='↔ Normal Görünüm'},26500)}
+  clipRunning=true;
+  portraitMode=true;
+  document.body.classList.add('clipMode');
+  fit();
+  clipButton.textContent='⏳ Klip oynuyor';
+  musicPanel.classList.remove('open');
+  wallPanel.classList.remove('open');
+  const variant=Number(new URLSearchParams(location.search).get('clip')||1);
+  const participants=[];
+  const clipGuests=[['Memati','male','clip-memati'],['Abdülhey','male','clip-abdulhey'],['Güllü Erhan','male','clip-gullu-erhan'],['İskender','male','clip-iskender'],['Süleyman Çakır','male','clip-cakir'],['Aslan Akbey','male','clip-aslan'],['Laz Ziya','male','clip-laz-ziya'],['Halo Dayı','male','clip-halo'],['Pala','male','clip-pala'],['Testere Necmi','male','clip-testere']];
+  try{
+    await realGuestReady;
+    clipText('Kurtlar Vadisi ekibi düğüne geliyor! 💍');
+    for(const [name,gender,id] of clipGuests){
+      const guest=addGuest(name,gender,id+'-'+Date.now());
+      participants.push(guest);
+      if(!await waitForClipSeat(guest))throw new Error('Davetli masasına ulaşamadı.');
+      await clipPause(250);
+    }
+    const order=[...participants];
+    for(let i=order.length-1;i>0;i--){
+      const j=Math.floor(Math.random()*(i+1));
+      [order[i],order[j]]=[order[j],order[i]];
+    }
+    clipText('Takı töreni başlıyor! 💍');
+    for(const [i,guest] of order.entries()){
+      const name=guest.userData.name,id=guest.userData.userId;
+      const special=variant===2&&name==='Memati'?'dance':variant===3&&name==='Güllü Erhan'?'wreath':'photo';
+      const coins=special==='dance'?500:special==='wreath'?1000:i%2?50:10;
+      const jewelry=coins===500?'1 Bilezik':coins===1000?'İsimli Çelenk':coins===50?'1 Çeyrek Altın':'1 Gram Altın';
+      const target=special==='wreath'||gi%2===0?bride:groom;
+      queuePhoto(guest,target,{action:special,onArrival:()=>gift(name,jewelry,coins,1,true,id,special,false,0,special==='photo'?1:4)});
+      if(!await waitForClipSeat(guest))throw new Error('Davetli masasına dönemedi.');
+    }
+    clipText('Canlı düğün için takip et! ❤️',3000);
+    await clipPause(3000);
+  }catch(error){console.error(error);toast(error.message)}
+  finally{clipRunning=false;clipButton.textContent='↔ Normal Görünüm'}
+}
 clipButton.onclick=startClip;
 async function autoRecordClip(){
   if(new URLSearchParams(location.search).get('record')!=='1'||!window.MediaRecorder||!ren.domElement.captureStream)return;
@@ -354,7 +387,7 @@ async function autoRecordClip(){
   const recorder=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:7000000});
   recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
   recorder.onstop=()=>{const blob=new Blob(chunks,{type:mime}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=names[variant]||names[1];document.body.appendChild(a);a.click();a.remove();document.title='KAYIT HAZIR - '+(names[variant]||names[1])};
-  recorder.start(500);startClip();setTimeout(()=>recorder.stop(),27500);
+  recorder.start(500);await startClip();if(recorder.state!=='inactive')recorder.stop();
 }
 autoRecordClip();
 if(new URLSearchParams(location.search).get('previewGuests')==='1')setTimeout(startClip,700);
@@ -415,7 +448,7 @@ function update(g,t,dt){
   if(!u.sitting){
     const p=u.path[u.i],dx=p.x-g.position.x,dz=p.z-g.position.z,d=Math.hypot(dx,dz),st=(u.mode==='entering'?2.4:2.8)*dt;
     if(d<=st){g.position.x=p.x;g.position.z=p.z;u.i++;
-      if(u.i>=u.path.length){if(u.mode==='toPhoto'){u.mode='posing';u.poseUntil=t+(u.photoJob?.action==='dance'?6:4);g.rotation.y=0;g.position.y=.2;if(u.photoJob?.danceTrip){danceTripsPending=Math.max(0,danceTripsPending-1);if(danceTripsPending===0)coupleDanceUntil=0}toast('📸 '+u.name+' gelin ve damatla poz veriyor!');runGiftAction(u.photoJob);return}
+      if(u.i>=u.path.length){if(u.mode==='toPhoto'){u.mode='posing';u.poseUntil=t+(u.photoJob?.action==='dance'?6:4);g.rotation.y=0;g.position.y=.2;if(u.photoJob?.danceTrip){danceTripsPending=Math.max(0,danceTripsPending-1);if(danceTripsPending===0)coupleDanceUntil=0}toast('📸 '+u.name+' gelin ve damatla poz veriyor!');if(u.photoJob?.onArrival)u.photoJob.onArrival();else runGiftAction(u.photoJob);return}
         sitGuest(g);if(u.photoQueue.length)beginPhotoTrip(g);return}}
     else{g.position.x+=dx/d*st;g.position.z+=dz/d*st;g.rotation.y=Math.atan2(dx,dz)}
     if(u.real){playGuestAnimation(g,'walk');g.position.y=0}else{const s=Math.sin(t*8+u.ph)*.6;L[0].rotation.x=s;L[1].rotation.x=-s;A[0].rotation.x=-s*.6;A[1].rotation.x=s*.6;g.position.y=Math.abs(s)*.06}
@@ -437,4 +470,3 @@ function loop(){requestAnimationFrame(loop);const dt=Math.min(clock.getDelta(),.
   ren.render(scene,cam)}
 loop();
 </script></body></html>
-
