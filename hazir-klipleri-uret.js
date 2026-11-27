@@ -97,7 +97,7 @@ async function waitForDownload(fileName) {
       { variant: 3, file: '03-gullu-erhan-celenk.webm' }
     ];
     for (const clip of clips) {
-      await client.send('Page.navigate', { url: `http://127.0.0.1:${webPort}/?clip=${clip.variant}#temiz` });
+      await client.send('Page.navigate', { url: `http://127.0.0.1:${webPort}/?clip=${clip.variant}&format=portrait#temiz` });
       await wait(3500);
       const expression = `(() => {
         const stream = ren.domElement.captureStream(30);
