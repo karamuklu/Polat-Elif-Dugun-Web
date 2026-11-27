@@ -241,8 +241,10 @@ const realGuestReady=Promise.all(Object.entries(guestAssetFiles).flatMap(([gende
   gltfLoader.load(url,data=>{data.scene.traverse(n=>{if(n.isMesh){n.castShadow=true;n.receiveShadow=true}});data.weddingFile=url.split('/').pop();guestAssets[gender].push(data);resolve()},undefined,reject)
 })))).catch(error=>{console.error('Gerçek davetli modelleri yüklenemedi:',error);toast('Karakter modelleri yüklenemedi; yerel sunucuyla açmalısın.')});
 const guestSkinColors=[0xf3c6a3,0xe0aa83,0xc8875e,0x9c5f3d,0x6d3d2c],guestHairColors=[0x17120f,0x302019,0x5c3927,0x8a603c,0xc49a61,0x3b2922],guestClothingColors=[0x1f2a44,0x253f5a,0x5e2738,0x6a315f,0x204b45,0x7d5635,0x31343d,0x984c5c,0x42553c];
+const darkMenswear=[0x172033,0x202226,0x28231f,0x242b28];
 function tintGuestModel(model,role){
-  const skin=new THREE.Color(rnd(guestSkinColors)),hair=new THREE.Color(rnd(guestHairColors)),cloth=new THREE.Color(rnd(guestClothingColors)),accent=new THREE.Color(rnd(guestClothingColors));
+  const palette=role==='maleGuest'?darkMenswear:guestClothingColors;
+  const skin=new THREE.Color(rnd(guestSkinColors)),hair=new THREE.Color(rnd(guestHairColors)),cloth=new THREE.Color(rnd(palette)),accent=new THREE.Color(rnd(palette));
   model.traverse(n=>{if(!n.isMesh)return;
     // Bind-pose bounds do not follow animated skinned meshes.
     if(n.isSkinnedMesh)n.frustumCulled=false;
@@ -253,13 +255,17 @@ function tintGuestModel(model,role){
     else if(name.includes('tie')||name.includes('red')||name.includes('lime'))m.color.copy(accent);else if(name.includes('suit')||name.includes('cloth')||name.includes('dress')||name.includes('grey')||name.includes('blue'))m.color.copy(cloth);
     if(role==='bride'&&/lime|dress|white/.test(name))m.color.set(0xfff4e6);
     if(role==='groom'&&/suit|tie/.test(name))m.color.set(0x161b26);
+    if(role==='maleGuest'){
+      if(/^(suit(?:\.\d+)?|lightbrown|lightblue)$/.test(name))m.color.copy(cloth);
+      if(/^(white|tie|red_dark)$/.test(name))m.color.copy(accent);
+    }
     m.side=THREE.DoubleSide;
     m.roughness=Math.max(.48,m.roughness||0);return m
   });n.material=Array.isArray(n.material)?materials:materials[0]})
 }
 function guestClip(u,kind){const tests={walk:[/\|Walk$/i,/\|Walking$/i,/\|Run$/i],idle:[/Idle_Neutral$/i,/\|Idle$/i,/SitIdle$/i],pose:[/\|Wave$/i,/\|Interact$/i,/PickUp$/i],sit:[/SitIdle$/i,/\|Sitting$/i]};return u.clips?.find(c=>tests[kind]?.some(re=>re.test(c.name)))||u.clips?.[0]}
 function playGuestAnimation(g,kind,fade=.22){const u=g.userData;if(!u.mixer)return;const clip=guestClip(u,kind);if(!clip||u.animKind===kind)return;const next=u.mixer.clipAction(clip);next.enabled=true;next.setEffectiveWeight(1);next.setEffectiveTimeScale(kind==='walk'?1.18:1);next.reset().fadeIn(fade).play();if(u.action&&u.action!==next)u.action.fadeOut(fade);u.action=next;u.animKind=kind}
-function attachRealGuest(g,female){realGuestReady.then(()=>{if(!g.parent)return;const list=female?guestAssets.female:guestAssets.male;if(!list.length)throw new Error('model listesi boş');const asset=rnd(list),model=THREE.SkeletonUtils.clone(asset.scene);tintGuestModel(model);model.scale.setScalar(.98);g.add(model);const u=g.userData;u.real=true;u.model=model;u.clips=asset.animations;u.mixer=new THREE.AnimationMixer(model);u.bones={};model.traverse(n=>{if(n.isBone)u.bones[n.name]=n});playGuestAnimation(g,u.mode==='seated'?'idle':'walk',0);if(u.mode==='seated'&&!u.clipGuest){u.mixer.update(.001);poseRealGuestSitting(g)}}).catch(error=>{console.error(error);const fallback=person({female,dress:female,hairStyle:Math.floor(Math.random()*5),scale:.96,skin:rnd(skins),hair:rnd(hairs),eye:0x35251d,top:rnd(tops),bottom:rnd(bottoms)});g.add(fallback);Object.assign(g.userData,{legs:fallback.userData.legs,arms:fallback.userData.arms})})}
+function attachRealGuest(g,female){realGuestReady.then(()=>{if(!g.parent)return;const list=female?guestAssets.female:guestAssets.male;if(!list.length)throw new Error('model listesi boş');const asset=rnd(list),model=THREE.SkeletonUtils.clone(asset.scene);tintGuestModel(model,female?'femaleGuest':'maleGuest');model.scale.setScalar(.98);g.add(model);const u=g.userData;u.real=true;u.model=model;u.clips=asset.animations;u.mixer=new THREE.AnimationMixer(model);u.bones={};model.traverse(n=>{if(n.isBone)u.bones[n.name]=n});playGuestAnimation(g,u.mode==='seated'?'idle':'walk',0);if(u.mode==='seated'&&!u.clipGuest){u.mixer.update(.001);poseRealGuestSitting(g)}}).catch(error=>{console.error(error);const fallback=person({female,dress:female,hairStyle:Math.floor(Math.random()*5),scale:.96,skin:rnd(skins),hair:rnd(hairs),eye:0x35251d,top:rnd(female?tops:darkMenswear),bottom:rnd(female?bottoms:darkMenswear)});g.add(fallback);Object.assign(g.userData,{legs:fallback.userData.legs,arms:fallback.userData.arms})})}
 function poseRealGuestSitting(g){const b=g.userData.bones;if(!b)return;for(const side of['L','R']){const upper=b['UpperLeg.'+side],lower=b['LowerLeg.'+side];if(upper)upper.rotation.x=-1.25;if(lower)lower.rotation.x=1.32}}
 
 const skins=[0xf1c9a5,0xe8bb98,0xd6a37c,0xb07a53,0x8a5a3a];
@@ -500,3 +506,4 @@ function loop(){requestAnimationFrame(loop);const dt=Math.min(clock.getDelta(),.
   ren.render(scene,cam)}
 loop();
 </script></body></html>
+
