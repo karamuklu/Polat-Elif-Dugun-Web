@@ -232,7 +232,7 @@ function label(t){const c=document.createElement('canvas');c.width=256;c.height=
   s.scale.set(1.9,.48,1);s.position.y=2.35;s.renderOrder=10;return s}
 
 /* ---- Gerçek 3B davetliler (Quaternius CC0) ---- */
-const guestAssetFiles={male:['assets/characters/male_business.glb','assets/characters/male_casual.glb'],female:['assets/characters/female_dress.glb','assets/characters/female_formal.glb']};
+const guestAssetFiles={male:['assets/characters/male_business.glb'],female:['assets/characters/female_dress.glb','assets/characters/female_formal.glb']};
 const guestAssets={male:[],female:[]},gltfLoader=new THREE.GLTFLoader();
 const dracoLoader=new THREE.DRACOLoader();
 dracoLoader.setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/libs/draco/gltf/');
@@ -242,6 +242,21 @@ const realGuestReady=Promise.all(Object.entries(guestAssetFiles).flatMap(([gende
 })))).catch(error=>{console.error('Gerçek davetli modelleri yüklenemedi:',error);toast('Karakter modelleri yüklenemedi; yerel sunucuyla açmalısın.')});
 const guestSkinColors=[0xf3c6a3,0xe0aa83,0xc8875e,0x9c5f3d,0x6d3d2c],guestHairColors=[0x17120f,0x302019,0x5c3927,0x8a603c,0xc49a61,0x3b2922],guestClothingColors=[0x1f2a44,0x253f5a,0x5e2738,0x6a315f,0x204b45,0x7d5635,0x31343d,0x984c5c,0x42553c];
 const darkMenswear=[0x172033,0x202226,0x28231f,0x242b28];
+const shortHairGeometries=new WeakMap();
+function shortenGuestHair(mesh){
+  const source=mesh.geometry;
+  if(!shortHairGeometries.has(source)){
+    const geometry=source.clone(),positions=geometry.attributes.position;
+    for(let i=0;i<positions.count;i++){
+      const y=positions.getY(i);
+      if(y>1.81)positions.setY(i,1.81+(y-1.81)*.44);
+    }
+    positions.needsUpdate=true;
+    geometry.computeBoundingSphere();
+    shortHairGeometries.set(source,geometry);
+  }
+  mesh.geometry=shortHairGeometries.get(source);
+}
 function tintGuestModel(model,role){
   const palette=role==='maleGuest'?darkMenswear:guestClothingColors;
   const skin=new THREE.Color(rnd(guestSkinColors)),hair=new THREE.Color(rnd(guestHairColors)),cloth=new THREE.Color(rnd(palette)),accent=new THREE.Color(rnd(palette));
@@ -258,6 +273,8 @@ function tintGuestModel(model,role){
     if(role==='maleGuest'){
       if(/^(suit(?:\.\d+)?|lightbrown|lightblue)$/.test(name))m.color.copy(cloth);
       if(/^(white|tie|red_dark)$/.test(name))m.color.copy(accent);
+      if(name==='tie')m.visible=false;
+      if(name==='hair'&&source.length===1)shortenGuestHair(n);
     }
     m.side=THREE.DoubleSide;
     m.roughness=Math.max(.48,m.roughness||0);return m
