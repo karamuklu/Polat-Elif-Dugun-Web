@@ -94,6 +94,7 @@ for(let z=-10;z<=14;z+=1.25)scene.add(mesh(new THREE.BoxGeometry(6.95,.01,.018),
 scene.add(mesh(new THREE.BoxGeometry(10.2,.2,3.2),M(0xf5ecd9),0,.1,-8.8));
 const couplePlatformHeight=.14;
 const coupleFloorY=.2+couplePlatformHeight;
+const adultCharacterScale=1.1;
 const couplePlatform=mesh(new THREE.CylinderGeometry(2.15,2.15,couplePlatformHeight,48,1,false,0,Math.PI),M(0xfffaf0,{roughness:.45}),0,coupleFloorY-couplePlatformHeight/2,-7.65);
 couplePlatform.rotation.y=Math.PI/2;
 scene.add(couplePlatform);
@@ -282,15 +283,15 @@ function tintGuestModel(model,role){
 }
 function guestClip(u,kind){const tests={walk:[/\|Walk$/i,/\|Walking$/i,/\|Run$/i],idle:[/Idle_Neutral$/i,/\|Idle$/i,/SitIdle$/i],pose:[/\|Wave$/i,/\|Interact$/i,/PickUp$/i],sit:[/SitIdle$/i,/\|Sitting$/i]};return u.clips?.find(c=>tests[kind]?.some(re=>re.test(c.name)))||u.clips?.[0]}
 function playGuestAnimation(g,kind,fade=.22){const u=g.userData;if(!u.mixer)return;const clip=guestClip(u,kind);if(!clip||u.animKind===kind)return;const next=u.mixer.clipAction(clip);next.enabled=true;next.setEffectiveWeight(1);next.setEffectiveTimeScale(kind==='walk'?1.18:1);next.reset().fadeIn(fade).play();if(u.action&&u.action!==next)u.action.fadeOut(fade);u.action=next;u.animKind=kind}
-function attachRealGuest(g,female){realGuestReady.then(()=>{if(!g.parent)return;const list=female?guestAssets.female:guestAssets.male;if(!list.length)throw new Error('model listesi boş');const asset=rnd(list),model=THREE.SkeletonUtils.clone(asset.scene);tintGuestModel(model,female?'femaleGuest':'maleGuest');model.scale.setScalar(.98);g.add(model);const u=g.userData;u.real=true;u.model=model;u.clips=asset.animations;u.mixer=new THREE.AnimationMixer(model);u.bones={};model.traverse(n=>{if(n.isBone)u.bones[n.name]=n});playGuestAnimation(g,u.mode==='seated'?'idle':'walk',0);if(u.mode==='seated'&&!u.clipGuest){u.mixer.update(.001);poseRealGuestSitting(g)}}).catch(error=>{console.error(error);const fallback=person({female,dress:female,hairStyle:Math.floor(Math.random()*5),scale:.96,skin:rnd(skins),hair:rnd(hairs),eye:0x35251d,top:rnd(female?tops:darkMenswear),bottom:rnd(female?bottoms:darkMenswear)});g.add(fallback);Object.assign(g.userData,{legs:fallback.userData.legs,arms:fallback.userData.arms})})}
+function attachRealGuest(g,female){realGuestReady.then(()=>{if(!g.parent)return;const list=female?guestAssets.female:guestAssets.male;if(!list.length)throw new Error('model listesi boş');const asset=rnd(list),model=THREE.SkeletonUtils.clone(asset.scene);tintGuestModel(model,female?'femaleGuest':'maleGuest');model.scale.setScalar(adultCharacterScale);g.add(model);const u=g.userData;u.real=true;u.model=model;u.clips=asset.animations;u.mixer=new THREE.AnimationMixer(model);u.bones={};model.traverse(n=>{if(n.isBone)u.bones[n.name]=n});playGuestAnimation(g,u.mode==='seated'?'idle':'walk',0);if(u.mode==='seated'&&!u.clipGuest){u.mixer.update(.001);poseRealGuestSitting(g)}}).catch(error=>{console.error(error);const fallback=person({female,dress:female,hairStyle:Math.floor(Math.random()*5),scale:adultCharacterScale,skin:rnd(skins),hair:rnd(hairs),eye:0x35251d,top:rnd(female?tops:darkMenswear),bottom:rnd(female?bottoms:darkMenswear)});g.add(fallback);Object.assign(g.userData,{legs:fallback.userData.legs,arms:fallback.userData.arms})})}
 function poseRealGuestSitting(g){const b=g.userData.bones;if(!b)return;for(const side of['L','R']){const upper=b['UpperLeg.'+side],lower=b['LowerLeg.'+side];if(upper)upper.rotation.x=-1.25;if(lower)lower.rotation.x=1.32}}
 
 const skins=[0xf1c9a5,0xe8bb98,0xd6a37c,0xb07a53,0x8a5a3a];
 const hairs=[0x1c1410,0x3b2314,0x6b4423,0xc9a24d,0x7a2e1a,0x222222];
 const tops=[0x8f2639,0x245c83,0x6d3f78,0xb47b24,0x17766e,0xa83d69,0x424f83,0x2d6649,0x9b532d,0x313846,0xd8c3a5];
 const bottoms=[0x27364a,0x402b52,0x3d4c3a,0x592f3f,0x263238,0x7b4b28];
-const bride=person({female:1,bride:1,dress:1,hairStyle:2,scale:1.18,skin:0xf1c9a5,hair:0x3b2314,eye:0x4d321f,top:0xffffff,bottom:0xffffff});
-const groom=person({groom:1,hairStyle:2,scale:1.18,skin:0xe8bb98,hair:0x1c1410,eye:0x2f241f,top:0x111827,bottom:0x111827,tie:0xb3122f});
+const bride=person({female:1,bride:1,dress:1,hairStyle:2,scale:adultCharacterScale,skin:0xf1c9a5,hair:0x3b2314,eye:0x4d321f,top:0xffffff,bottom:0xffffff});
+const groom=person({groom:1,hairStyle:2,scale:adultCharacterScale,skin:0xe8bb98,hair:0x1c1410,eye:0x2f241f,top:0x111827,bottom:0x111827,tie:0xb3122f});
 bride.position.set(-.42,coupleFloorY,-8.6);groom.position.set(.42,coupleFloorY,-8.6);
 scene.add(bride,groom);
 async function upgradeCouple(character,gender,file,role){
@@ -328,7 +329,7 @@ function addGuest(name,gender='random',userId=''){
   scene.add(g);guests.push(g);attachRealGuest(g,f);clapUntil=clock.getElapsedTime()+3;toast('🎉 '+name+' düğüne katıldı!');return g}
 function resetStandingPose(g){const u=g.userData;if(u.real){playGuestAnimation(g,'walk');g.position.y=0;g.rotation.z=0;return}(u.legs||[]).forEach(l=>{l.rotation.x=0;l.knee.rotation.x=0});(u.arms||[]).forEach(a=>{a.rotation.x=0;a.rotation.z=0});g.position.y=0;g.rotation.z=0}
 function sitGuest(g){const u=g.userData;u.sitting=true;u.mode='seated';g.rotation.y=Number.isFinite(u.seat.rot)?u.seat.rot:Math.PI;if(u.clipGuest){g.position.y=0;if(u.real)playGuestAnimation(g,'idle');else resetStandingPose(g);const tag=g.children.find(x=>x.isSprite);if(tag)tag.visible=false;return}g.position.y=-.46;if(u.real){playGuestAnimation(g,'idle');u.mixer?.update(.001);poseRealGuestSitting(g);return}(u.legs||[]).forEach(l=>{l.rotation.x=-Math.PI/2;l.knee.rotation.x=Math.PI/2})}
-function beginPhotoTrip(g){const u=g.userData;if(!u.photoQueue.length||u.mode!=='seated')return;const job=u.photoQueue.shift(),side=job.target===bride?-1:1;u.photoJob=job;u.mode='toPhoto';u.sitting=false;resetStandingPose(g);const tag=g.children.find(x=>x.isSprite);if(tag)tag.visible=true;u.path=[{x:Math.sign(g.position.x||side)*1.35,z:g.position.z},{x:0,z:g.position.z},{x:0,z:-7.4},{x:side*1.45,z:-8.5}];u.i=0;toast('📸 '+u.name+' takı ve fotoğraf için geliyor!')}
+function beginPhotoTrip(g){const u=g.userData;if(!u.photoQueue.length||u.mode!=='seated')return;const job=u.photoQueue.shift(),side=job.target===bride?-1:1;u.photoJob=job;u.mode='toPhoto';u.sitting=false;resetStandingPose(g);const tag=g.children.find(x=>x.isSprite);if(tag)tag.visible=true;u.path=[{x:Math.sign(g.position.x||side)*1.35,z:g.position.z},{x:0,z:g.position.z},{x:0,z:-7.4},{x:side*1.45,z:-8.6}];u.i=0;toast('📸 '+u.name+' takı ve fotoğraf için geliyor!')}
 function queuePhoto(g,target,actionData={}){if(!g)return;g.userData.photoQueue.push(Object.assign({target},actionData));if(g.userData.mode==='seated')beginPhotoTrip(g)}
 function beginReturnTrip(g){const u=g.userData,s=u.seat,side=Math.sign(s.x)||1;u.mode='returning';u.sitting=false;resetStandingPose(g);u.path=[{x:0,z:-7.4},{x:0,z:s.z},{x:side*1.35,z:s.z},{x:s.x,z:s.z}];u.i=0}
 let tt;function toast(t){const e=document.getElementById('toast');e.textContent=t;e.style.opacity=1;clearTimeout(tt);tt=setTimeout(()=>e.style.opacity=0,2600)}
@@ -494,13 +495,13 @@ function update(g,t,dt){
   if(u.mixer&&(u.mode!=='seated'||u.clipGuest))u.mixer.update(dt);
   if(!u.real&&(!L||!L.length))return;
   if(u.mode==='posing'){
-    g.rotation.y=0;g.position.y=.2;if(u.real)playGuestAnimation(g,'pose');else (A||[]).forEach(a=>{a.rotation.x=-.72;a.rotation.z=-a.s*.42});g.rotation.z=Math.sin(t*2+(u.ph||0))*.025;
+    g.rotation.y=0;g.position.y=coupleFloorY;if(u.real)playGuestAnimation(g,'idle');else (A||[]).forEach(a=>{a.rotation.x=-.72;a.rotation.z=-a.s*.42});g.rotation.z=Math.sin(t*2+(u.ph||0))*.025;
     if(t>=u.poseUntil)beginReturnTrip(g);return
   }
   if(!u.sitting){
     const p=u.path[u.i],dx=p.x-g.position.x,dz=p.z-g.position.z,d=Math.hypot(dx,dz),st=(u.mode==='entering'?2.4:2.8)*dt;
     if(d<=st){g.position.x=p.x;g.position.z=p.z;u.i++;
-      if(u.i>=u.path.length){if(u.mode==='toPhoto'){u.mode='posing';u.poseUntil=t+(u.photoJob?.action==='dance'?6:4);g.rotation.y=0;g.position.y=.2;if(u.photoJob?.danceTrip){danceTripsPending=Math.max(0,danceTripsPending-1);if(danceTripsPending===0)coupleDanceUntil=0}toast('📸 '+u.name+' gelin ve damatla poz veriyor!');if(u.photoJob?.onArrival)u.photoJob.onArrival();else runGiftAction(u.photoJob);return}
+      if(u.i>=u.path.length){if(u.mode==='toPhoto'){u.mode='posing';u.poseUntil=t+(u.photoJob?.action==='dance'?6:4);g.rotation.y=0;g.position.y=coupleFloorY;if(u.photoJob?.danceTrip){danceTripsPending=Math.max(0,danceTripsPending-1);if(danceTripsPending===0)coupleDanceUntil=0}toast('📸 '+u.name+' gelin ve damatla poz veriyor!');if(u.photoJob?.onArrival)u.photoJob.onArrival();else runGiftAction(u.photoJob);return}
         sitGuest(g);if(u.photoQueue.length)beginPhotoTrip(g);return}}
     else{g.position.x+=dx/d*st;g.position.z+=dz/d*st;g.rotation.y=Math.atan2(dx,dz)}
     if(u.real){playGuestAnimation(g,'walk');g.position.y=0}else{const s=Math.sin(t*8+u.ph)*.6;L[0].rotation.x=s;L[1].rotation.x=-s;A[0].rotation.x=-s*.6;A[1].rotation.x=s*.6;g.position.y=Math.abs(s)*.06}
