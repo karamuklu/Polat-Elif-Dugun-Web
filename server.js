@@ -28,12 +28,23 @@ const srv = http.createServer((req, res) => {
   fs.createReadStream(file).pipe(res);
 });
 const wss = new WebSocketServer({ server: srv });
+wss.on('error', error => {
+  if (error.code === 'EADDRINUSE' && !process.env.PORT && !srv.listening) {
+    console.log('8080 portu dolu. Boş bir port seçiliyor.');
+    srv.listen(0, '127.0.0.1');
+    return;
+  }
+  console.error('Sunucu hatası:', error.message);
+  if (!srv.listening) process.exit(1);
+});
 const send = data => wss.clients.forEach(client => client.readyState === 1 && client.send(JSON.stringify(data)));
-srv.listen(port, () => {
-  console.log(`Sahne: http://localhost:${port}`);
-  console.log(`OBS adresi: http://localhost:${port}#temiz`);
+srv.on('listening', () => {
+  const activePort = srv.address().port;
+  console.log(`Sahne: http://127.0.0.1:${activePort}`);
+  console.log(`OBS adresi: http://127.0.0.1:${activePort}#temiz`);
   console.log(`Takı tarifesi: Gram ${gramCoins}, Çeyrek ${quarterCoins}, Yarım ${halfCoins}, Tam ${fullCoins}, Bilezik ${braceletCoins}, Çelenk ${wreathCoins} jeton`);
 });
+srv.listen(port, '127.0.0.1');
 
 const joined = new Map();
 function userInfo(data) {

@@ -30,6 +30,7 @@ body.clipMode canvas{box-shadow:0 0 45px #000;position:absolute;left:50%;transfo
 <div id="youtubePlayer" title="YouTube arka plan müziği"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/DRACOLoader.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/SkeletonUtils.js"></script>
 <script>
 if(location.hash==='#temiz')document.body.classList.add('clean');
@@ -201,6 +202,9 @@ function label(t){const c=document.createElement('canvas');c.width=256;c.height=
 /* ---- Gerçek 3B davetliler (Quaternius CC0) ---- */
 const guestAssetFiles={male:['assets/characters/male_business.glb','assets/characters/male_casual.glb'],female:['assets/characters/female_dress.glb','assets/characters/female_formal.glb']};
 const guestAssets={male:[],female:[]},gltfLoader=new THREE.GLTFLoader();
+const dracoLoader=new THREE.DRACOLoader();
+dracoLoader.setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/libs/draco/gltf/');
+gltfLoader.setDRACOLoader(dracoLoader);
 const realGuestReady=Promise.all(Object.entries(guestAssetFiles).flatMap(([gender,files])=>files.map(url=>new Promise((resolve,reject)=>{
   gltfLoader.load(url,data=>{data.scene.traverse(n=>{if(n.isMesh){n.castShadow=true;n.receiveShadow=true}});guestAssets[gender].push(data);resolve()},undefined,reject)
 })))).catch(error=>{console.error('Gerçek davetli modelleri yüklenemedi:',error);toast('Karakter modelleri yüklenemedi; yerel sunucuyla açmalısın.')});
